@@ -179,6 +179,12 @@ h1, h2, h3, p { margin: 0; }
 }
 .row-number .row-input { min-width: 0; max-width: 90px; }
 .row-input:focus { color: var(--label); }
+.row-input.empty {
+  min-width: 4ch;
+  border-radius: 6px;
+  background: var(--fill);
+  text-align: center;
+}
 .affix { font-size: 17px; }
 
 /* ── Meat rows ──────────────────────────────────────────────── */
@@ -299,6 +305,11 @@ h1, h2, h3, p { margin: 0; }
 }
 .sheet-header-side.end { justify-self: end; }
 .sheet-title { font-size: 17px; font-weight: 600; }
+.sheet-prompt {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 8px 4px 16px;
+}
 .sheet-body {
   overflow-y: auto;
   padding: 0 16px calc(28px + env(safe-area-inset-bottom));

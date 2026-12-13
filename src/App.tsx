@@ -45,7 +45,7 @@ export default function App() {
   }
 
   const newMeal = () => {
-    if (confirm('Start a new meal? All counts go back to zero.')) dispatch({ type: 'new-meal' })
+    if (confirm('Start a new meal? Counts and price reset.')) dispatch({ type: 'new-meal' })
   }
 
   return (
