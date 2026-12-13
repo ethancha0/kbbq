@@ -168,7 +168,7 @@ h1, h2, h3, p { margin: 0; }
   padding: 4px 0;
   outline: none;
 }
-.row-number .row-input { width: 70px; }
+.row-number .row-input { min-width: 0; max-width: 90px; }
 .row-input:focus { color: var(--label); }
 .affix { font-size: 17px; }
 
@@ -369,3 +369,7 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

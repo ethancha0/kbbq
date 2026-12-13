@@ -31,6 +31,7 @@ function NumberRow(props: {
           min={0}
           max={props.max}
           step="any"
+          style={{ width: `${Math.max(2, String(Number.isFinite(props.value) ? props.value : '').length) + 0.6}ch` }}
           value={Number.isFinite(props.value) ? props.value : ''}
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => {

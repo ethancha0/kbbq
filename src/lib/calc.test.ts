@@ -98,7 +98,7 @@ describe('buildShareText', () => {
     expect(text).toContain('AYCE $40.00 + 9.5% tax + 18% tip = $51.00 each')
     expect(text).toContain('👤 Ethan: ')
     expect(text).toContain('30 Brisket · 10 Pork Belly')
-    expect(text).toContain('more Ribeye to break even')
+    expect(text).toContain('more pieces of Ribeye to break even')
     expect(text).toContain('👤 Jo: nothing logged')
     expect(text).toContain('🏆 Best value: Ethan')
     expect(text).toContain('Estimates only · https://kbbq.example')

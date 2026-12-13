@@ -1,6 +1,6 @@
 import { MEATS_BY_ID } from '../data/meats'
 import {
-  grams, kcal, money, personTotals, pluralPieces, signedMoney,
+  grams, kcal, money, personTotals, moreOf, signedMoney,
   type Person, type Settings,
 } from '../lib/calc'
 import { ShareIcon } from './Icons'
@@ -40,7 +40,7 @@ export function SummarySheet({ people, settings, onShare, onClose }: Props) {
                     ? `Ate ${money(t.menuValue)} of menu meat for ${money(t.paid)}.`
                     : `${money(t.menuValue)} of menu meat so far for ${money(t.paid)}.`}
                   {t.breakEven && (
-                    <> <strong>{pluralPieces(t.breakEven.pieces, t.breakEven.meat)} more {t.breakEven.meat.name}</strong> to break even.</>
+                    <> Eat <strong>{moreOf(t.breakEven.pieces, t.breakEven.meat)}</strong> to break even.</>
                   )}
                 </p>
 

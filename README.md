@@ -1,32 +1,26 @@
-# React + TypeScript + Vite
+# KBBQ Calculator
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Count how many pieces of each meat you ate at Korean BBQ and see:
 
-Currently, two official plugins are available:
+- **Calories and protein** (plus fat and carbs)
+- **Whether you got your money's worth**: the à la carte menu value of what you ate compared with what you paid (AYCE price + tax + tip), with a grocery-price comparison as a second line
+- **How many more pieces to break even**, based on the meat you've eaten most
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Works for a whole table: add people, tap a name to switch, tap it again to rename. Hold **+** to add 5. Everything is saved on the device, and **Share** produces a structured report for the group chat.
 
-## React Compiler
+## Data
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All meat data lives in [`src/data/meats.ts`](src/data/meats.ts): raw grams per piece, cooked yield, nutrition per 100 g cooked (USDA-based estimates), typical LA / OC à la carte price and Korean-market grocery price. These are rough estimates. Update `PRICES_AS_OF` when you revise prices.
 
-## Expanding the Oxlint configuration
+## Develop
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
+npm test
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Deploy
+
+Import the repo in Vercel. It detects Vite automatically (build `npm run build`, output `dist`).

@@ -1,6 +1,6 @@
 import { MEATS_BY_ID } from '../data/meats'
 import {
-  grams, kcal, money, paidPerPerson, personTotals, signedMoney,
+  grams, kcal, money, moreOf, paidPerPerson, personTotals, signedMoney,
   type Person, type Settings,
 } from './calc'
 
@@ -37,7 +37,7 @@ export function buildShareText(people: Person[], settings: Settings, url?: strin
     )
     lines.push(`   Menu value ${money(t.menuValue)} · Grocery ≈${money(t.groceryValue)}`)
     if (t.breakEven) {
-      lines.push(`   ${t.breakEven.pieces} more ${t.breakEven.meat.name} to break even`)
+      lines.push(`   ${moreOf(t.breakEven.pieces, t.breakEven.meat)} to break even`)
     }
   }
 

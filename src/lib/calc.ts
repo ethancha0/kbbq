@@ -125,8 +125,11 @@ export function grams(n: number): string {
   return `${Math.round(n)} g`
 }
 
-export function pluralPieces(n: number, meat: Meat): string {
-  if (meat.unit === 'per bite') return `${n} ${n === 1 ? 'bite' : 'bites'}`
-  if (meat.unit === 'per bone section') return `${n} ${n === 1 ? 'section' : 'sections'}`
-  return `${n} ${n === 1 ? 'piece' : 'pieces'}`
+/** "20 more pieces of Brisket", "3 more bites of Bulgogi" */
+export function moreOf(n: number, meat: Meat): string {
+  const [one, many] =
+    meat.unit === 'per bite' ? ['bite', 'bites']
+    : meat.unit === 'per bone section' ? ['section', 'sections']
+    : ['piece', 'pieces']
+  return `${n} more ${n === 1 ? one : many} of ${meat.name}`
 }
