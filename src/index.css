@@ -141,7 +141,8 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 10px;
   overflow: hidden;
 }
-.group + .group { margin-top: 20px; }
+.group + .group,
+.group-footer + .group { margin-top: 20px; }
 .row {
   position: relative;
   display: flex;
@@ -165,6 +166,7 @@ h1, h2, h3, p { margin: 0; }
 .row-value { color: var(--secondary); font-variant-numeric: tabular-nums; }
 .row-button { flex: 1; text-align: left; white-space: nowrap; color: var(--tint); min-height: 28px; }
 .row-button.destructive { color: var(--red); }
+.row-button:disabled { color: var(--tertiary); }
 .row-number { display: flex; align-items: center; gap: 2px; color: var(--secondary); }
 .row-input {
   font: inherit;
@@ -406,6 +408,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: 15px;
   font-weight: 500;
   z-index: 20;
+  white-space: nowrap;
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   pointer-events: none;
 }

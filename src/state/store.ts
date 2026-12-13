@@ -1,5 +1,6 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { DEFAULT_SETTINGS, type Counts, type Settings } from '../lib/calc'
+import { settingsFromSearch, stripPriceParams } from '../lib/link'
 
 export interface State {
   counts: Counts
@@ -105,8 +106,23 @@ function load(): State {
   }
 }
 
+/** Saved state, with any ?price= / ?tax= / ?tip= from the link applied on top. */
+function init(): State {
+  const state = load()
+  const fromLink = settingsFromSearch(window.location.search)
+  return { ...state, settings: { ...state.settings, ...fromLink } }
+}
+
 export function useStore() {
-  const [state, dispatch] = useReducer(reducer, undefined, load)
+  const [state, dispatch] = useReducer(reducer, undefined, init)
+  // Price that came from the link, if any, so the UI can say so once.
+  const [linkPrice] = useState(() => settingsFromSearch(window.location.search).aycePrice ?? null)
+
+  useEffect(() => {
+    const clean = stripPriceParams(new URL(window.location.href))
+    if (clean !== null) window.history.replaceState(null, '', clean)
+  }, [])
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
@@ -114,5 +130,5 @@ export function useStore() {
       // Private mode / storage full: the app still works, it just won't persist.
     }
   }, [state])
-  return [state, dispatch] as const
+  return [state, dispatch, linkPrice] as const
 }

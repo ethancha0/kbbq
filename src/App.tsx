@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CATEGORIES, MEATS } from './data/meats'
 import { grams, kcal, mealTotals, money, signedMoney } from './lib/calc'
+import { priceLink } from './lib/link'
 import { buildShareText } from './lib/share'
 import { useStore } from './state/store'
 import { ChevronUpIcon, ShareIcon } from './components/Icons'
@@ -11,9 +12,11 @@ import { SummarySheet } from './components/SummarySheet'
 type Open = 'none' | 'summary' | 'price'
 
 export default function App() {
-  const [{ counts, settings }, dispatch] = useStore()
+  const [{ counts, settings }, dispatch, linkPrice] = useStore()
   const [open, setOpen] = useState<Open>('none')
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(
+    linkPrice ? `Price set to ${money(linkPrice)} from your link` : null,
+  )
   const close = useCallback(() => setOpen('none'), [])
 
   const totals = mealTotals(counts, settings)
@@ -21,15 +24,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 1800)
+    const t = window.setTimeout(() => setToast(null), 2200)
     return () => window.clearTimeout(t)
   }, [toast])
 
-  const share = async () => {
-    const text = buildShareText(counts, settings, window.location.origin)
+  /** Native share sheet where available, otherwise copy to the clipboard. */
+  const shareOrCopy = async (data: { text?: string; url?: string }, copyText: string, copied: string) => {
     if (navigator.share) {
       try {
-        await navigator.share({ text })
+        await navigator.share(data)
         return
       } catch (e) {
         if ((e as Error).name === 'AbortError') return
@@ -37,12 +40,26 @@ export default function App() {
       }
     }
     try {
-      await navigator.clipboard.writeText(text)
-      setToast('Copied to clipboard')
+      await navigator.clipboard.writeText(copyText)
+      setToast(copied)
     } catch {
       setToast('Couldn’t copy. Try again.')
     }
   }
+
+  const link = priceLink(window.location.origin, settings)
+
+  const share = () => {
+    const text = buildShareText(counts, settings, link)
+    return shareOrCopy({ text }, text, 'Copied to clipboard')
+  }
+
+  const sharePriceLink = () =>
+    shareOrCopy(
+      { text: `KBBQ is ${money(settings.aycePrice)} per person. Track your slices:`, url: link },
+      link,
+      'Link copied',
+    )
 
   const newMeal = () => {
     if (confirm('Start a new meal? Counts and price reset.')) dispatch({ type: 'new-meal' })
@@ -135,6 +152,7 @@ export default function App() {
       {open === 'price' && (
         <PriceSheet
           settings={settings}
+          onShareLink={sharePriceLink}
           onChange={(s) => dispatch({ type: 'set-settings', settings: s })}
           onClose={close}
         />

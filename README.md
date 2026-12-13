@@ -8,6 +8,17 @@ Count every slice of meat you eat at Korean BBQ (one tap = one slice, not a plat
 
 One person per phone. Hold **+** to add 5. Everything is saved on the device, and **Share** produces a structured report for the group chat.
 
+## Sharing the price
+
+Add the price to the link and everyone who opens it starts with it filled in:
+
+```
+https://your-site.com/?price=40
+https://your-site.com/?price=40&tax=7.75&tip=15
+```
+
+`tax` and `tip` are optional (defaults 9.5% and 18%). The **Share price link** button in the price sheet builds this link for you, and the shared report links with your price too.
+
 ## Data
 
 All meat data lives in [`src/data/meats.ts`](src/data/meats.ts): raw grams per piece, cooked yield, nutrition per 100 g cooked (USDA-based estimates), typical LA / OC à la carte price and Korean-market grocery price. These are rough estimates. Update `PRICES_AS_OF` when you revise prices.

@@ -6,6 +6,7 @@ import { Sheet } from './Sheet'
 interface Props {
   settings: Settings
   onChange: (s: Partial<Settings>) => void
+  onShareLink: () => void
   onClose: () => void
 }
 
@@ -53,7 +54,7 @@ function NumberRow(props: {
   )
 }
 
-export function PriceSheet({ settings, onChange, onClose }: Props) {
+export function PriceSheet({ settings, onChange, onShareLink, onClose }: Props) {
   const noPriceYet = !(settings.aycePrice > 0)
   return (
     <Sheet title="Price" onClose={onClose}>
@@ -72,6 +73,19 @@ export function PriceSheet({ settings, onChange, onClose }: Props) {
       </ul>
       <p className="group-footer">
         Tax defaults to LA County (9.5%). Tip is on the price before tax.
+      </p>
+
+      <ul className="group">
+        <li className="row">
+          <button className="row-button" disabled={noPriceYet} onClick={onShareLink}>
+            Share price link
+          </button>
+        </li>
+      </ul>
+      <p className="group-footer">
+        {noPriceYet
+          ? 'Add a price to send your table a link with it filled in.'
+          : 'Send your table a link that opens with this price filled in.'}
       </p>
 
       <p className="group-footer spaced">
