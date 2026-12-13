@@ -7,12 +7,8 @@ export interface Settings {
   tipPct: number
 }
 
-export interface Person {
-  id: string
-  name: string
-  /** meat id → pieces eaten */
-  counts: Record<string, number>
-}
+/** meat id → pieces eaten */
+export type Counts = Record<string, number>
 
 export interface Macros {
   kcal: number
@@ -26,18 +22,20 @@ export interface BreakEven {
   pieces: number
 }
 
-export interface PersonTotals extends Macros {
+export interface Totals extends Macros {
   pieces: number
   menuValue: number
   groceryValue: number
+  /** 0 until a price is entered. */
   paid: number
-  /** menuValue − paid. Positive means you came out ahead. */
+  /** menuValue − paid. Positive means you came out ahead. Only meaningful when paid > 0. */
   net: number
-  /** Only set while you're behind. */
+  /** Only set while a price is entered and you're behind. */
   breakEven: BreakEven | null
 }
 
-export const DEFAULT_SETTINGS: Settings = { aycePrice: 40, taxPct: 9.5, tipPct: 18 }
+/** No AYCE price until the user adds one; LA County tax and a standard tip. */
+export const DEFAULT_SETTINGS: Settings = { aycePrice: 0, taxPct: 9.5, tipPct: 18 }
 
 /** Default suggestion when nothing has been eaten yet. */
 const FALLBACK_BREAK_EVEN_MEAT = 'brisket'
@@ -61,15 +59,15 @@ export function macrosPerPiece(meat: Meat): Macros {
   }
 }
 
-/** What one person actually pays: tax on the price, tip on the pre-tax price. */
-export function paidPerPerson(s: Settings): number {
+/** What you actually pay: tax on the price, tip on the pre-tax price. */
+export function totalPaid(s: Settings): number {
   const price = Math.max(0, s.aycePrice || 0)
   const tax = Math.max(0, s.taxPct || 0) / 100
   const tip = Math.max(0, s.tipPct || 0) / 100
   return price * (1 + tax + tip)
 }
 
-function mostEatenMeat(counts: Record<string, number>): Meat {
+function mostEatenMeat(counts: Counts): Meat {
   let best: Meat | null = null
   let bestCount = 0
   for (const meat of MEATS) {
@@ -82,9 +80,9 @@ function mostEatenMeat(counts: Record<string, number>): Meat {
   return best ?? MEATS_BY_ID[FALLBACK_BREAK_EVEN_MEAT]
 }
 
-export function personTotals(person: Person, settings: Settings): PersonTotals {
+export function mealTotals(counts: Counts, settings: Settings): Totals {
   const t = { pieces: 0, kcal: 0, protein: 0, fat: 0, carbs: 0, menuValue: 0, groceryValue: 0 }
-  for (const [id, count] of Object.entries(person.counts)) {
+  for (const [id, count] of Object.entries(counts)) {
     const meat = MEATS_BY_ID[id]
     if (!meat || count <= 0) continue
     const m = macrosPerPiece(meat)
@@ -96,11 +94,11 @@ export function personTotals(person: Person, settings: Settings): PersonTotals {
     t.menuValue += menuPricePerPiece(meat) * count
     t.groceryValue += groceryPricePerPiece(meat) * count
   }
-  const paid = paidPerPerson(settings)
+  const paid = totalPaid(settings)
   const net = t.menuValue - paid
   let breakEven: BreakEven | null = null
   if (paid > 0 && net < 0) {
-    const meat = mostEatenMeat(person.counts)
+    const meat = mostEatenMeat(counts)
     breakEven = { meat, pieces: Math.ceil(-net / menuPricePerPiece(meat)) }
   }
   return { ...t, paid, net, breakEven }

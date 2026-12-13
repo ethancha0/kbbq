@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { MEATS, MEATS_BY_ID } from '../data/meats'
 import {
-  DEFAULT_SETTINGS, macrosPerPiece, menuPricePerPiece, paidPerPerson,
-  personTotals, signedMoney, type Person,
+  DEFAULT_SETTINGS, macrosPerPiece, mealTotals, menuPricePerPiece, signedMoney, totalPaid,
+  type Settings,
 } from './calc'
 import { buildShareText } from './share'
 
-const person = (counts: Record<string, number>, name = 'Me'): Person => ({ id: name, name, counts })
+const PRICED: Settings = { aycePrice: 40, taxPct: 9.5, tipPct: 18 }
 
 describe('meat data', () => {
   it('has unique ids and sane values', () => {
@@ -25,18 +25,21 @@ describe('meat data', () => {
   })
 })
 
-describe('paidPerPerson', () => {
+describe('totalPaid', () => {
   it('adds tax and tip on the pre-tax price', () => {
-    expect(paidPerPerson({ aycePrice: 40, taxPct: 10, tipPct: 20 })).toBeCloseTo(52)
+    expect(totalPaid({ aycePrice: 40, taxPct: 10, tipPct: 20 })).toBeCloseTo(52)
   })
   it('treats blank or negative inputs as zero', () => {
-    expect(paidPerPerson({ aycePrice: NaN, taxPct: -5, tipPct: 18 })).toBe(0)
+    expect(totalPaid({ aycePrice: NaN, taxPct: -5, tipPct: 18 })).toBe(0)
+  })
+  it('is zero by default, until a price is added', () => {
+    expect(totalPaid(DEFAULT_SETTINGS)).toBe(0)
   })
 })
 
-describe('personTotals', () => {
-  it('is all zeros for an empty person', () => {
-    const t = personTotals(person({}), DEFAULT_SETTINGS)
+describe('mealTotals', () => {
+  it('is all zeros for an empty meal', () => {
+    const t = mealTotals({}, PRICED)
     expect(t.pieces).toBe(0)
     expect(t.kcal).toBe(0)
     expect(t.menuValue).toBe(0)
@@ -45,7 +48,7 @@ describe('personTotals', () => {
 
   it('scales linearly with pieces', () => {
     const brisket = MEATS_BY_ID.brisket
-    const t = personTotals(person({ brisket: 10 }), DEFAULT_SETTINGS)
+    const t = mealTotals({ brisket: 10 }, PRICED)
     expect(t.pieces).toBe(10)
     expect(t.kcal).toBeCloseTo(macrosPerPiece(brisket).kcal * 10)
     expect(t.menuValue).toBeCloseTo(menuPricePerPiece(brisket) * 10)
@@ -58,23 +61,23 @@ describe('personTotals', () => {
   })
 
   it('suggests the most-eaten meat to break even', () => {
-    const t = personTotals(person({ brisket: 2, ribeye: 5 }), DEFAULT_SETTINGS)
+    const t = mealTotals({ brisket: 2, ribeye: 5 }, PRICED)
     expect(t.net).toBeLessThan(0)
     expect(t.breakEven?.meat.id).toBe('ribeye')
     // eating that many more actually gets you to even
-    const after = personTotals(person({ brisket: 2, ribeye: 5 + t.breakEven!.pieces }), DEFAULT_SETTINGS)
+    const after = mealTotals({ brisket: 2, ribeye: 5 + t.breakEven!.pieces }, PRICED)
     expect(after.net).toBeGreaterThanOrEqual(0)
-    const oneShort = personTotals(person({ brisket: 2, ribeye: 4 + t.breakEven!.pieces }), DEFAULT_SETTINGS)
+    const oneShort = mealTotals({ brisket: 2, ribeye: 4 + t.breakEven!.pieces }, PRICED)
     expect(oneShort.net).toBeLessThan(0)
   })
 
-  it('has no break-even once ahead, or when nothing was paid', () => {
-    expect(personTotals(person({ 'short-rib': 100 }), DEFAULT_SETTINGS).breakEven).toBeNull()
-    expect(personTotals(person({}), { ...DEFAULT_SETTINGS, aycePrice: 0 }).breakEven).toBeNull()
+  it('has no break-even once ahead, or before a price is added', () => {
+    expect(mealTotals({ 'short-rib': 100 }, PRICED).breakEven).toBeNull()
+    expect(mealTotals({ brisket: 3 }, DEFAULT_SETTINGS).breakEven).toBeNull()
   })
 
   it('ignores unknown meat ids and negative counts', () => {
-    const t = personTotals(person({ unicorn: 5, brisket: -3 }), DEFAULT_SETTINGS)
+    const t = mealTotals({ unicorn: 5, brisket: -3 }, PRICED)
     expect(t.pieces).toBe(0)
   })
 })
@@ -88,24 +91,25 @@ describe('signedMoney', () => {
 })
 
 describe('buildShareText', () => {
-  it('produces a structured report for a group', () => {
-    const text = buildShareText(
-      [person({ brisket: 30, 'pork-belly': 10 }, 'Ethan'), person({ ribeye: 4 }, 'Sam'), person({}, 'Jo')],
-      DEFAULT_SETTINGS,
-      'https://kbbq.example',
-    )
+  it('produces a structured report once a price is added', () => {
+    const text = buildShareText({ brisket: 20, 'pork-belly': 10 }, PRICED, 'https://kbbq.example')
     expect(text).toContain('🥩 KBBQ Damage Report')
-    expect(text).toContain('AYCE $40.00 + 9.5% tax + 18% tip = $51.00 each')
-    expect(text).toContain('👤 Ethan: ')
-    expect(text).toContain('30 Brisket · 10 Pork Belly')
-    expect(text).toContain('more pieces of Ribeye to break even')
-    expect(text).toContain('👤 Jo: nothing logged')
-    expect(text).toContain('🏆 Best value: Ethan')
+    expect(text).toMatch(/❌ −\$\d+\.\d\d: ate \$\d+\.\d\d of menu meat for \$51\.00/)
+    expect(text).toContain('more pieces of Brisket to break even')
+    expect(text).toContain('🍖 20 Brisket · 10 Pork Belly')
+    expect(text).toContain('protein')
+    expect(text).toContain('AYCE $40.00 + 9.5% tax + 18% tip')
     expect(text).toContain('Estimates only · https://kbbq.example')
   })
 
-  it('skips the table summary for one person', () => {
-    const text = buildShareText([person({ brisket: 5 })], DEFAULT_SETTINGS)
-    expect(text).not.toContain('🏆')
+  it('shows menu value instead of a verdict when no price is set', () => {
+    const text = buildShareText({ ribeye: 4 }, DEFAULT_SETTINGS)
+    expect(text).toContain('💵 Menu value $8.99')
+    expect(text).not.toContain('break even')
+    expect(text).not.toContain('AYCE')
+  })
+
+  it('handles an empty meal', () => {
+    expect(buildShareText({}, PRICED)).toContain('Nothing logged yet.')
   })
 })

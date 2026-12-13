@@ -1,12 +1,12 @@
 # KBBQ Calculator
 
-Count how many pieces of each meat you ate at Korean BBQ and see:
+Count every slice of meat you eat at Korean BBQ (one tap = one slice, not a plate) and see:
 
 - **Calories and protein** (plus fat and carbs)
-- **Whether you got your money's worth**: the à la carte menu value of what you ate compared with what you paid (AYCE price + tax + tip), with a grocery-price comparison as a second line
-- **How many more pieces to break even**, based on the meat you've eaten most
+- **Whether you got your money's worth**: once you add what you paid per person (plus tax and tip), it compares that with the à la carte menu value of what you ate, with a grocery-price comparison as a second line
+- **How many more slices to break even**, based on the meat you've eaten most
 
-Works for a whole table: add people, tap a name to switch, tap it again to rename. Hold **+** to add 5. Everything is saved on the device, and **Share** produces a structured report for the group chat.
+One person per phone. Hold **+** to add 5. Everything is saved on the device, and **Share** produces a structured report for the group chat.
 
 ## Data
 

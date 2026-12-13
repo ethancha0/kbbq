@@ -1,26 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CATEGORIES, MEATS } from './data/meats'
-import { grams, kcal, personTotals, signedMoney } from './lib/calc'
+import { grams, kcal, mealTotals, money, signedMoney } from './lib/calc'
 import { buildShareText } from './lib/share'
 import { useStore } from './state/store'
-import { ChevronUpIcon, GearIcon, ShareIcon } from './components/Icons'
+import { ChevronUpIcon, ShareIcon } from './components/Icons'
 import { MeatRow } from './components/MeatRow'
-import { PeopleBar } from './components/PeopleBar'
-import { PersonSheet } from './components/PersonSheet'
-import { SettingsSheet } from './components/SettingsSheet'
+import { PriceSheet } from './components/PriceSheet'
 import { SummarySheet } from './components/SummarySheet'
 
-type Open = { kind: 'none' } | { kind: 'summary' } | { kind: 'settings' } | { kind: 'person'; id: string }
+type Open = 'none' | 'summary' | 'price'
 
 export default function App() {
-  const [state, dispatch] = useStore()
-  const [open, setOpen] = useState<Open>({ kind: 'none' })
+  const [{ counts, settings }, dispatch] = useStore()
+  const [open, setOpen] = useState<Open>('none')
   const [toast, setToast] = useState<string | null>(null)
-  const close = useCallback(() => setOpen({ kind: 'none' }), [])
+  const close = useCallback(() => setOpen('none'), [])
 
-  const active = state.people.find((p) => p.id === state.activeId) ?? state.people[0]
-  const totals = personTotals(active, state.settings)
-  const editing = open.kind === 'person' ? state.people.find((p) => p.id === open.id) : undefined
+  const totals = mealTotals(counts, settings)
+  const hasPrice = totals.paid > 0
 
   useEffect(() => {
     if (!toast) return
@@ -29,7 +26,7 @@ export default function App() {
   }, [toast])
 
   const share = async () => {
-    const text = buildShareText(state.people, state.settings, window.location.origin)
+    const text = buildShareText(counts, settings, window.location.origin)
     if (navigator.share) {
       try {
         await navigator.share({ text })
@@ -47,28 +44,23 @@ export default function App() {
     }
   }
 
+  const newMeal = () => {
+    if (confirm('Start a new meal? All counts go back to zero.')) dispatch({ type: 'new-meal' })
+  }
 
   return (
     <div className="app">
       <header className="nav">
-        <button className="icon-button" aria-label="Settings" onClick={() => setOpen({ kind: 'settings' })}>
-          <GearIcon />
-        </button>
-        <button className="icon-button" aria-label="Share report" onClick={share}>
+        <button className="icon-button" aria-label="Share" onClick={share}>
           <ShareIcon />
         </button>
       </header>
 
       <h1 className="large-title">KBBQ</h1>
-      <p className="subtitle">Count your pieces. See if you won.</p>
-
-      <PeopleBar
-        people={state.people}
-        activeId={active.id}
-        onSelect={(id) => dispatch({ type: 'select-person', id })}
-        onEdit={(id) => setOpen({ kind: 'person', id })}
-        onAdd={() => dispatch({ type: 'add-person' })}
-      />
+      <p className="subtitle">Count what you eat. See if you won.</p>
+      <p className="callout">
+        <strong>1 = one slice</strong>, not a plate. Tap + every time you eat a piece.
+      </p>
 
       <main>
         {CATEGORIES.map((cat) => (
@@ -79,54 +71,71 @@ export default function App() {
                 <MeatRow
                   key={meat.id}
                   meat={meat}
-                  count={active.counts[meat.id] ?? 0}
+                  count={counts[meat.id] ?? 0}
                   onChange={(delta) => dispatch({ type: 'add-pieces', meatId: meat.id, delta })}
                 />
               ))}
             </ul>
           </section>
         ))}
-        <p className="group-footer center">Hold + to add 5 · Tap a name again to rename</p>
+
+        <h2 className="group-header">Your meal</h2>
+        <ul className="group">
+          <li className="row">
+            <button className="row-button" onClick={() => setOpen('price')}>
+              {hasPrice ? 'Price per person' : 'How much per person?'}
+            </button>
+            <span className="row-value">
+              {hasPrice ? money(settings.aycePrice) : 'Add'}
+            </span>
+          </li>
+          <li className="row">
+            <button className="row-button destructive" onClick={newMeal}>New Meal</button>
+          </li>
+        </ul>
+        <p className="group-footer center">Hold + to add 5</p>
       </main>
 
-      <button className="bottom-bar" onClick={() => setOpen({ kind: 'summary' })} aria-label="Open summary">
-        <span className="bottom-stat">
-          <span className="stat-value">{kcal(totals.kcal)}</span>
-          <span className="stat-label">kcal</span>
-        </span>
-        <span className="bottom-stat">
-          <span className="stat-value">{grams(totals.protein)}</span>
-          <span className="stat-label">protein</span>
-        </span>
-        <span className="bottom-stat">
-          <span className={`stat-value ${totals.paid === 0 ? '' : totals.net >= 0 ? 'good' : 'bad'}`}>
-            {signedMoney(totals.net)}
+      <div className="bottom-bar">
+        <button className="bottom-stats" onClick={() => setOpen('summary')} aria-label="Open summary">
+          <span className="bottom-stat">
+            <span className="stat-value">{kcal(totals.kcal)}</span>
+            <span className="stat-label">kcal</span>
           </span>
-          <span className="stat-label">
-            {totals.breakEven ? `${totals.breakEven.pieces} more to even` : 'vs. paid'}
+          <span className="bottom-stat">
+            <span className="stat-value">{grams(totals.protein)}</span>
+            <span className="stat-label">protein</span>
           </span>
-        </span>
-        <span className="bottom-chevron"><ChevronUpIcon /></span>
-      </button>
+          {hasPrice && (
+            <span className="bottom-stat">
+              <span className={`stat-value ${totals.net >= 0 ? 'good' : 'bad'}`}>{signedMoney(totals.net)}</span>
+              <span className="stat-label">
+                {totals.breakEven ? `${totals.breakEven.pieces} more to even` : 'vs. paid'}
+              </span>
+            </span>
+          )}
+          {hasPrice && <span className="bottom-chevron"><ChevronUpIcon /></span>}
+        </button>
+        {!hasPrice && (
+          <button className="bottom-price" onClick={() => setOpen('price')}>
+            Add price
+          </button>
+        )}
+      </div>
 
-      {open.kind === 'summary' && (
-        <SummarySheet people={state.people} settings={state.settings} onShare={share} onClose={close} />
-      )}
-      {open.kind === 'settings' && (
-        <SettingsSheet
-          settings={state.settings}
-          onChange={(settings) => dispatch({ type: 'set-settings', settings })}
-          onNewMeal={() => dispatch({ type: 'new-meal' })}
+      {open === 'summary' && (
+        <SummarySheet
+          counts={counts}
+          settings={settings}
+          onShare={share}
+          onAddPrice={() => setOpen('price')}
           onClose={close}
         />
       )}
-      {editing && (
-        <PersonSheet
-          key={editing.id}
-          person={editing}
-          canRemove={state.people.length > 1}
-          onRename={(name) => dispatch({ type: 'rename-person', id: editing.id, name })}
-          onRemove={() => dispatch({ type: 'remove-person', id: editing.id })}
+      {open === 'price' && (
+        <PriceSheet
+          settings={settings}
+          onChange={(s) => dispatch({ type: 'set-settings', settings: s })}
           onClose={close}
         />
       )}

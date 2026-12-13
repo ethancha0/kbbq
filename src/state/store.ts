@@ -1,93 +1,66 @@
 import { useEffect, useReducer } from 'react'
-import { DEFAULT_SETTINGS, type Person, type Settings } from '../lib/calc'
+import { DEFAULT_SETTINGS, type Counts, type Settings } from '../lib/calc'
 
 export interface State {
-  people: Person[]
-  activeId: string
+  counts: Counts
   settings: Settings
 }
 
 export type Action =
   | { type: 'add-pieces'; meatId: string; delta: number }
-  | { type: 'add-person' }
-  | { type: 'select-person'; id: string }
-  | { type: 'rename-person'; id: string; name: string }
-  | { type: 'remove-person'; id: string }
   | { type: 'set-settings'; settings: Partial<Settings> }
   | { type: 'new-meal' }
 
-const STORAGE_KEY = 'kbbq-calc:v1'
+const STORAGE_KEY = 'kbbq-calc:v2'
+/** Earlier multi-person format; read once so nobody loses a meal in progress. */
+const LEGACY_KEY = 'kbbq-calc:v1'
 const MAX_PIECES = 999
 
-const newId = () => Math.random().toString(36).slice(2, 10)
-
-function freshState(settings: Settings = DEFAULT_SETTINGS): State {
-  const me: Person = { id: newId(), name: 'Me', counts: {} }
-  return { people: [me], activeId: me.id, settings }
-}
-
-function nextName(people: Person[]): string {
-  const taken = new Set(people.map((p) => p.name))
-  for (let i = people.length + 1; ; i++) {
-    const name = `Person ${i}`
-    if (!taken.has(name)) return name
-  }
-}
+const freshState = (): State => ({ counts: {}, settings: DEFAULT_SETTINGS })
 
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'add-pieces':
-      return {
-        ...state,
-        people: state.people.map((p) => {
-          if (p.id !== state.activeId) return p
-          const current = p.counts[action.meatId] ?? 0
-          const next = Math.min(MAX_PIECES, Math.max(0, current + action.delta))
-          return { ...p, counts: { ...p.counts, [action.meatId]: next } }
-        }),
-      }
-    case 'add-person': {
-      const person: Person = { id: newId(), name: nextName(state.people), counts: {} }
-      return { ...state, people: [...state.people, person], activeId: person.id }
-    }
-    case 'select-person':
-      return { ...state, activeId: action.id }
-    case 'rename-person': {
-      const name = action.name.trim().slice(0, 20)
-      if (!name) return state
-      return {
-        ...state,
-        people: state.people.map((p) => (p.id === action.id ? { ...p, name } : p)),
-      }
-    }
-    case 'remove-person': {
-      if (state.people.length <= 1) return state
-      const people = state.people.filter((p) => p.id !== action.id)
-      const activeId = state.activeId === action.id ? people[0].id : state.activeId
-      return { ...state, people, activeId }
+    case 'add-pieces': {
+      const current = state.counts[action.meatId] ?? 0
+      const next = Math.min(MAX_PIECES, Math.max(0, current + action.delta))
+      return { ...state, counts: { ...state.counts, [action.meatId]: next } }
     }
     case 'set-settings':
       return { ...state, settings: { ...state.settings, ...action.settings } }
     case 'new-meal':
-      // Keep the price settings and everyone's names; zero out the counts.
-      return {
-        ...state,
-        people: state.people.map((p) => ({ ...p, counts: {} })),
-      }
+      // Keep the price; most people go back to the same spot.
+      return { ...state, counts: {} }
+  }
+}
+
+function sanitize(s: Partial<State> | null | undefined): State {
+  if (!s || typeof s !== 'object') return freshState()
+  return {
+    counts: s.counts && typeof s.counts === 'object' ? s.counts : {},
+    settings: { ...DEFAULT_SETTINGS, ...s.settings },
   }
 }
 
 function load(): State {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return freshState()
-    const s = JSON.parse(raw) as State
-    if (!Array.isArray(s.people) || s.people.length === 0) return freshState()
-    const activeId = s.people.some((p) => p.id === s.activeId) ? s.activeId : s.people[0].id
-    return { people: s.people, activeId, settings: { ...DEFAULT_SETTINGS, ...s.settings } }
+    if (raw) return sanitize(JSON.parse(raw))
+
+    const legacy = localStorage.getItem(LEGACY_KEY)
+    if (legacy) {
+      const old = JSON.parse(legacy) as {
+        people?: { id: string; counts: Counts }[]
+        activeId?: string
+        settings?: Settings
+      }
+      const person = old.people?.find((p) => p.id === old.activeId) ?? old.people?.[0]
+      localStorage.removeItem(LEGACY_KEY)
+      return sanitize({ counts: person?.counts, settings: old.settings })
+    }
   } catch {
-    return freshState()
+    // Corrupt storage: start fresh.
   }
+  return freshState()
 }
 
 export function useStore() {

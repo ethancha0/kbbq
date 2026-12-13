@@ -32,13 +32,11 @@ export function MeatRow({ meat, count, onChange }: Props) {
     holdTimer.current = null
   }
 
-  const subtitle = meat.unit ? `${meat.korean} · ${meat.unit}` : meat.korean
-
   return (
     <li className={`row meat-row${count > 0 ? ' has-count' : ''}`}>
       <div className="row-text">
         <span className="row-title">{meat.name}</span>
-        <span className="row-subtitle">{subtitle}</span>
+        {meat.unit && <span className="row-subtitle">{meat.unit}</span>}
       </div>
       <span className="meat-count" aria-live="polite" aria-label={`${count} ${meat.name}`}>
         {count}
